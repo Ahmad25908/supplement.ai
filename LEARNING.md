@@ -63,15 +63,28 @@ Browser                      Our server (/api)                 Supabase
   | PATCH /api/upload ---------> uploaded = true -------------->  files table
 ```
 
-### Aap ke kaam (testing se pehle)
-1. Supabase mein `supabase/migrations/001_init.sql` ko SQL Editor mein chalana.
-2. Auth, Providers, Email mein **"Confirm email" band** karna (testing asaan hogi).
-3. `.env.local` mein keys.
+### Supabase setup (ho chuka hai)
+- Naya project `supplement-ai` (region us-east-1, free plan) Supabase MCP se banaya.
+- `001_init.sql` aur `002_lock_down_handle_new_user.sql` MCP se apply kiye (repo ki `supabase/migrations/` mein bhi hain).
+- Security advisor ne bataya ke `handle_new_user()` API se bulai ja sakti thi. `002` ne is ka execute permission hata diya. Ab advisor mein 0 warnings.
+- `.env.local` mein sirf URL aur publishable key hai (public hoti hai, RLS usay safe rakhti hai).
+- **Abhi baqi (aap ke kaam):** Authentication, Sign In / Providers, Email mein **"Confirm email" band** karein, warna naye user ko email confirm karna paray ga. Yeh setting MCP se nahi badalti.
+- **Service role key** Step 3 mein chahiye hogi (pipeline ke liye). Step 1 mein nahi.
 
-### Kaise test karein
-`npm install`, phir `npm run dev`, phir http://localhost:3000 kholen:
+### Kaise test karein (aap)
+`npm install`, `npm run dev`, phir http://localhost:3000:
 1. Sign up, phir Dashboard khulna chahiye (khali).
 2. `+ New claim`, address aur 2 PDFs, phir "Create claim & upload".
 3. Claim page par files ke saamne "✓" dikhna chahiye.
 4. Dashboard par claim `draft` status ke saath dikhe.
-5. Log out karke seedha `/dashboard` kholen, phir `/login` par bhej dena chahiye.
+5. Log out karke seedha `/dashboard` kholen, `/login` par bhej dena chahiye.
+
+### Jo test hua (mere taraf se, real Supabase par)
+- Galat password par "Invalid login credentials" dikha, sahi par dashboard khula.
+- Claim banaya, 3 files (2 PDF + 1 photo) upload hui, Storage mein exact bytes ke saath mili.
+- RLS: doosre user ko 0 claims/files/storage objects dikhe, maalik ko 1/3/3.
+- Log out ke baad `/dashboard` dobara `/login` par gaya.
+- Test user aur uska data delete kar diya.
+
+### Sandbox ki ek khaas baat (sirf cloud container mein)
+Container mein Node ka server process proxy tab hi use karta hai jab `NODE_USE_ENV_PROXY=1` set ho. Warna server Supabase se user verify nahi kar pata aur login ke baad `/login` par wapas bhej deta hai. Aap ke laptop ya Vercel par yeh masla nahi hota.
