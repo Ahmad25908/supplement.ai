@@ -88,3 +88,44 @@ Browser                      Our server (/api)                 Supabase
 
 ### Sandbox ki ek khaas baat (sirf cloud container mein)
 Container mein Node ka server process proxy tab hi use karta hai jab `NODE_USE_ENV_PROXY=1` set ho. Warna server Supabase se user verify nahi kar pata aur login ke baad `/login` par wapas bhej deta hai. Aap ke laptop ya Vercel par yeh masla nahi hota.
+
+---
+
+## Step 2: PDF padhna (extraction)
+
+### Kya banaya
+Claim page par "Read PDFs" button. Carrier aur contractor PDFs ka text nikalta hai, AI se line items (code, description, qty, unit, price, total) banwata hai, aur `line_items` table mein save karta hai. Dono estimates claim page par tables mein dikhte hain.
+
+### Bari baatein (concepts)
+- **PDF se text:** `unpdf` library PDF ke andar likha text nikalti hai. Scan (sirf tasveer) wali PDF mein text nahi hota, to saaf error milta hai ("upload a text-based PDF"). OCR baad mein.
+- **Chunking:** Lambi PDF ko ~12,000 characters ke tukron mein baant kar AI ko bhejte hain. Limit 12 tukre per file (kharcha control).
+- **JSON mode + zod:** AI se sirf JSON maangte hain, phir zod se shape check karte hain. Galat shape aaye to save nahi hota. Agar number likha nahi to AI ko `null` dena hai, andaza nahi lagana.
+- **Admin client:** Pehle user ke apne client se check karte hain ke claim usi ka hai (RLS). Uske baad hi admin client se `line_items` likhte hain, kyunke users ko in tables mein likhne ki ijazat nahi.
+- **All-or-nothing:** Pehle saari files extract hoti hain, phir purani line items delete karke nayi insert hoti hain. Beech mein fail ho to purana data safe rehta hai.
+- **ai_usage:** Har AI call ke tokens aur andazan kharcha table mein jata hai. Prices `lib/ai/llm.ts` mein estimates hain, provider ki site se check karein.
+
+### Files aur un ka kaam
+
+| File | Kaam |
+|---|---|
+| `lib/ai/llm.ts` | AI ko call karke JSON wapas lata hai (DeepSeek ya OpenAI) aur `ai_usage` mein likhta hai |
+| `lib/pipeline/extract.ts` | Poora extraction: storage se PDF, text, chunks, AI, zod check, `line_items` save, `pipeline_steps` status |
+| `app/api/claims/[id]/extract/route.ts` | `POST` yeh sab chalata hai (ownership check pehle) |
+| `components/ExtractButton.tsx` | "Read PDFs" button, kaam ke baad page refresh |
+| `app/(app)/claims/[id]/page.tsx` | Ab line items ke tables aur last error bhi dikhata hai |
+
+### Aap ke setup ke kaam
+`.env.local` mein ye add karein (naam `.env.example` mein hain):
+- `SUPABASE_SERVICE_ROLE_KEY` (Supabase, Project Settings, API). Sirf server par, kabhi browser ya git mein nahi.
+- `DEEPSEEK_API_KEY`
+
+### Kaise test karein
+1. `npm run dev`, login karein, ek claim banayein jis mein 1 carrier PDF aur 1 contractor PDF (text wali) ho.
+2. Claim page par "Read PDFs" dabayein. Ek minute tak lag sakta hai.
+3. Dono estimates ki tables dikhni chahiye. Dashboard par status `draft` hi rehta hai (analysis Step 3 mein).
+4. Scan wali PDF dein to laal error aana chahiye. Dobara dabane se purani items replace hoti hain.
+
+### Jo test hua (mere taraf se)
+- `tsc`, `eslint` aur `next build` pass.
+- `unpdf` ek banayi hui PDF se text sahi nikal raha hai.
+- **Abhi tak real AI ya Supabase ke saath test nahi hua**: is container mein service role key aur DeepSeek key nahi hain. Keys lagane ke baad upar wala test chalayein.
