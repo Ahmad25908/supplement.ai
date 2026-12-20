@@ -250,3 +250,26 @@ Findings ke neeche "Check photos" button (jab claim mein photos hon). AI har pho
 ### Jo test hua (mere taraf se)
 - `tsc`, `eslint`, `next build` pass.
 - AI, vision aur database real keys ke bina test nahi hue. Photo ki asli sahi-pan ka andaza sirf real photos par ho sakta hai.
+
+---
+
+## Step 7: Pakka karna aur deploy ki tayyari
+
+### Kya banaya
+- **Tests** (`npm test`): hisab (missing / quantity gap / price gap, tolerance, alag units) aur PDF chunking ke 13 tests.
+- **Kharche ki hadd** (`lib/limits.ts`): ek claim par $2 ya ek user ki 24 ghante mein 400 AI calls se zyada ho to AI routes 429 de deti hain.
+- **Security headers** (`next.config.ts`).
+- **README** mein local chalane aur Vercel deploy ke poore steps, env variables ki table, Supabase redirect URL, aur known limitations.
+
+### Bari baatein
+- **Pure functions alag file mein:** Test karne ke liye `buildFindings` ab `lib/pipeline/findings.ts` mein hai aur `chunkPages` `lib/pipeline/chunk.ts` mein. In mein na `server-only` hai na AI, to seedha `node --test` se chalte hain. Is ka fayda: paison se juda hisab ab tests se bacha hua hai.
+- **Node ka apna test runner:** `vitest` install nahi hua (package version conflict), aur zaroorat bhi nahi thi. Node 22 `.ts` files seedha chala deta hai.
+- **Limit AI se pehle check hoti hai**, ownership check ke baad, taake koi bug ya ghalat istemal bill na barha sake.
+
+### Jo abhi baqi hai (known limitations)
+- Scan wali PDFs ke liye OCR nahi.
+- Agar server request beech mein mar jaye to claim `processing` mein atak sakta hai. Haath se `claims.status` ko `draft` kar den. Asli hal: pipeline step par timestamp aur job queue.
+- Asli keys ke saath poora flow abhi tak chala kar nahi dekha gaya.
+
+### Jo test hua (mere taraf se)
+`npm test` 13/13 pass, `tsc`, `eslint`, `next build`.

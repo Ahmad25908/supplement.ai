@@ -7,6 +7,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUCKET } from "@/lib/constants";
 import { callJson } from "@/lib/ai/llm";
+import { chunkPages } from "./chunk";
 
 const CHUNK_CHARS = 12_000; // text sent to the AI per call
 const MAX_CHUNKS_PER_FILE = 12; // safety cap on cost
@@ -33,27 +34,6 @@ Rules:
 
 type Source = "carrier" | "contractor";
 
-// Split page texts into chunks that fit the AI call, never cutting a page in the middle unless one page is huge.
-function chunkPages(pages: string[]): string[] {
-  const chunks: string[] = [];
-  let cur = "";
-  for (const page of pages) {
-    const text = page.trim();
-    if (!text) continue;
-    if (cur && cur.length + text.length > CHUNK_CHARS) {
-      chunks.push(cur);
-      cur = "";
-    }
-    if (text.length > CHUNK_CHARS) {
-      for (let i = 0; i < text.length; i += CHUNK_CHARS) chunks.push(text.slice(i, i + CHUNK_CHARS));
-    } else {
-      cur += (cur ? "\n\n" : "") + text;
-    }
-  }
-  if (cur) chunks.push(cur);
-  return chunks;
-}
-
 async function extractFile(admin: SupabaseClient, claimId: string, source: Source, path: string, name: string) {
   const { data: blob, error } = await admin.storage.from(BUCKET).download(path);
   if (error || !blob) throw new Error(`Could not read ${name} from storage: ${error?.message}`);
@@ -65,7 +45,7 @@ async function extractFile(admin: SupabaseClient, claimId: string, source: Sourc
     throw new Error(`${name} has no readable text (it looks like a scan). Upload a text-based PDF.`);
   }
 
-  const chunks = chunkPages(pages);
+  const chunks = chunkPages(pages, CHUNK_CHARS);
   if (chunks.length > MAX_CHUNKS_PER_FILE) {
     throw new Error(`${name} is too long (${chunks.length} sections, limit ${MAX_CHUNKS_PER_FILE}).`);
   }
