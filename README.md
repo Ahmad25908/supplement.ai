@@ -41,6 +41,7 @@ Notes:
 - Every AI route checks the user owns the claim (RLS) before the service-role key is used.
 - Spending guard (`lib/limits.ts`): an AI route is refused once a claim has used $2 of AI, or a user has made 400 AI calls in 24 hours. Costs are estimates from `lib/ai/llm.ts`.
 - Security headers (`next.config.ts`).
+- Letter PDF with company logo: `lib/letter-pdf.ts` (Helvetica, Latin-1 only; other characters print as "?").
 
 ## Known limitations
 

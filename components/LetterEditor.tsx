@@ -88,6 +88,9 @@ export default function LetterEditor({ claimId, initialBody, initialReviewed, se
             <button onClick={() => save()} disabled={busy || !dirty} className={btn}>Save edits</button>
             <button onClick={copy} className={btn}>Copy</button>
             <button onClick={download} className={btn}>Download .txt</button>
+            <a href={`/api/claims/${claimId}/letter/pdf`} aria-disabled={dirty}
+              className={`${btn} ${dirty ? "pointer-events-none opacity-50" : ""}`}
+              title={dirty ? "Save your edits first: the PDF uses the saved letter" : undefined}>Download PDF</a>
             <button onClick={markSent} disabled={busy || !reviewed || sent} className={btn}>
               {sent ? "Marked as sent" : "Mark as sent"}
             </button>

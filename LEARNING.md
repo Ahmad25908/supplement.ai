@@ -273,3 +273,39 @@ Findings ke neeche "Check photos" button (jab claim mein photos hon). AI har pho
 
 ### Jo test hua (mere taraf se)
 `npm test` 13/13 pass, `tsc`, `eslint`, `next build`.
+
+---
+
+## Step 8: Logo aur PDF letter
+
+### Kya banaya
+- **Settings mein logo:** PNG ya JPG, 2 MB tak. Upload, preview, aur "Remove".
+- **"Download PDF"** button letter ke neeche: saved letter ka PDF, upar logo ke saath (US Letter size, lambi letter kai pages par).
+
+### Bari baatein (concepts)
+- **Logo usi private bucket mein:** Rasta `<user_id>/logo/<uuid>.png`. Storage ka RLS pehla folder = user id check karta hai, is liye nayi migration nahi chahiye thi. Naya logo save hone ke baad purana delete hota hai.
+- **PDF server par banta hai (`pdf-lib`):** Pure JavaScript library, koi browser ya Chrome nahi chahiye, Vercel par chal jata hai. Text khud wrap karte hain aur page bhar jaye to naya page.
+- **Font ki hadd:** Built-in Helvetica sirf Latin-1 (English waghaira) ke huroof jaanta hai. Koi aur character (jaise ₹ ya ✓) `?` ban jata hai, crash nahi hota.
+- **Saved letter hi PDF banta hai:** Edits save na hon to button band rehta hai, taake PDF aur screen mein farq na ho.
+- **Logo kharab ho to bhi letter mile:** Logo load na ho to PDF bina logo ke ban jata hai.
+- **Sab user ke client se:** PDF route letter aur logo user ke apne Supabase client se parhta hai, to RLS khud guarantee karta hai ke kisi aur ka letter na mile.
+
+### Files aur un ka kaam
+
+| File | Kaam |
+|---|---|
+| `lib/letter-pdf.ts` | Text + logo se PDF (wrap, pages, safe characters) |
+| `app/api/claims/[id]/letter/pdf/route.ts` | `GET` PDF download |
+| `components/CompanyForm.tsx`, `app/(app)/settings/page.tsx` | Logo upload / preview / remove |
+| `components/LetterEditor.tsx` | "Download PDF" button |
+| `tests/letter-pdf.test.ts` | PDF ke 4 tests |
+
+### Kaise test karein
+1. Settings mein logo upload karein, preview dikhe.
+2. Claim ka letter save karein, "Download PDF": logo upar, text saaf, lambi letter ho to dusra page.
+3. Kuch edit karein (save na karein): PDF button band hona chahiye.
+
+### Jo test hua (mere taraf se)
+- `npm test` 17/17 pass (naye: valid PDF, kai pages, ajeeb characters, kharab logo).
+- Ek namoona letter logo ke saath PDF bana kar dekha, layout theek tha.
+- `tsc`, `eslint`, `next build` pass. Logo upload real Supabase par test nahi hua.
