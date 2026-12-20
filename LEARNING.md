@@ -129,3 +129,35 @@ Claim page par "Read PDFs" button. Carrier aur contractor PDFs ka text nikalta h
 - `tsc`, `eslint` aur `next build` pass.
 - `unpdf` ek banayi hui PDF se text sahi nikal raha hai.
 - **Abhi tak real AI ya Supabase ke saath test nahi hua**: is container mein service role key aur DeepSeek key nahi hain. Keys lagane ke baad upar wala test chalayein.
+
+---
+
+## Step 3: Estimates ka muqabla (findings)
+
+### Kya banaya
+Claim page par "Compare estimates" button. Contractor ke har item ko carrier ke item se milata hai aur teen qism ke findings banata hai: **Missing** (carrier mein hai hi nahi), **Quantity gap** (carrier ne kam quantity di), **Price gap** (carrier ka unit price kam). Har finding ke saath "kyun" (reason) aur andazan value ka source likha hota hai.
+
+### Bari baatein (concepts)
+- **Pehle code, phir AI:** Pehle item codes exact match hote hain. Bache hue items ko AI sirf *jorta* hai (index ke pairs). Agar yaqeen na ho to match nahi karta.
+- **Hisab AI nahi karta:** Missing/gap aur dollar value sab normal code se nikalte hain (`buildFindings`). AI ko numbers ka andaza lagane nahi dete.
+- **Tolerance:** Quantity mein 1% aur price mein 2% tak farq ignore hota hai (rounding ki wajah se).
+- **est_value sirf andaza hai:** `value_source` batata hai ke price contractor ka hai, carrier ka, ya `needs_pricing` (price hi nahi mila, to total mein nahi gina jata).
+- **Unit alag ho (SQ vs LF):** Quantity gap nahi banta, kyunke barabari ghalat hogi.
+- **Claim status:** Comparison poori ho to claim `ready`, fail ho to `failed`.
+
+### Files aur un ka kaam
+
+| File | Kaam |
+|---|---|
+| `lib/pipeline/analyze.ts` | Matching, `buildFindings` ka hisab, `findings` save, `pipeline_steps` status |
+| `app/api/claims/[id]/analyze/route.ts` | `POST` yeh chalata hai (ownership check pehle) |
+| `components/AnalyzeButton.tsx` | "Compare estimates" button |
+| `app/(app)/claims/[id]/page.tsx` | Findings table, kul andazan total, error |
+
+### Kaise test karein
+Step 2 ki keys lagayein, "Read PDFs" chalayein, phir "Compare estimates". Table mein har row ka reason parhein aur apni PDFs se mila kar dekhein. Dobara dabane se purane findings replace hote hain.
+
+### Jo test hua (mere taraf se)
+- `tsc`, `eslint`, `next build` pass.
+- Hisab ka chhota test: missing ($800), quantity gap (5 SQ x $300 = $1,500), price gap (25 x $50 = $1,250) sahi aaye, aur barabar item par kuch nahi bana.
+- AI matching aur database real keys ke bina test nahi hue.

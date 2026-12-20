@@ -1,9 +1,10 @@
 // Claim page. Step 1: uploaded files. Step 2: "Read PDFs" button + extracted line items.
-// Step 3 adds the missing-items table; Step 4 adds the letter.
+// Step 3: "Compare estimates" button + findings table. Step 4 adds the letter.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
 import ExtractButton from "@/components/ExtractButton";
+import AnalyzeButton from "@/components/AnalyzeButton";
 import { createClient } from "@/lib/supabase/server";
 import type { ClaimStatus } from "@/lib/constants";
 
@@ -32,6 +33,22 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
     .eq("claim_id", id)
     .eq("step", "extract")
     .maybeSingle();
+
+  const { data: findings } = await supabase
+    .from("findings")
+    .select("id, kind, item, code, quantity, unit, est_value, value_source, reason")
+    .eq("claim_id", id)
+    .order("est_value", { ascending: false, nullsFirst: false });
+  const { data: analyzeStep } = await supabase
+    .from("pipeline_steps")
+    .select("status, error")
+    .eq("claim_id", id)
+    .eq("step", "analyze")
+    .maybeSingle();
+  const KIND_LABEL = { missing: "Missing", qty_gap: "Quantity gap", price_gap: "Price gap" } as const;
+  const SOURCE_LABEL = { contractor_estimate: "contractor price", carrier_estimate: "carrier price", needs_pricing: "needs pricing" } as const;
+  const estTotal = findings?.reduce((sum, f) => sum + (f.est_value == null ? 0 : Number(f.est_value)), 0) ?? 0;
+  const hasBoth = !!items?.some((i) => i.source === "carrier") && !!items?.some((i) => i.source === "contractor");
 
   const money = (n: number | null) => (n == null ? "–" : `$${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   const groups = [
@@ -95,9 +112,49 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         })}
       </section>
 
-      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-        Next steps: comparing the two estimates (Step 3) and the supplement letter (Step 4).
-      </p>
+      {hasBoth && (
+        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="font-semibold">Findings</h2>
+          {analyzeStep?.status === "failed" && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Last attempt failed: {analyzeStep.error}</p>
+          )}
+          <AnalyzeButton claimId={id} hasItems={analyzeStep?.status === "done"} />
+          {analyzeStep?.status === "done" && !findings?.length && (
+            <p className="text-sm text-slate-600">No gaps found: the carrier estimate covers everything the contractor listed.</p>
+          )}
+          {!!findings?.length && (
+            <>
+              <p className="text-sm">
+                {findings.length} findings, estimated total <strong>{money(estTotal)}</strong>{" "}
+                <span className="text-slate-500">(estimates only, items that need pricing are not counted)</span>
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs text-slate-500">
+                    <tr><th className="py-1 pr-3">Type</th><th className="pr-3">Item</th><th className="pr-3">Qty</th><th className="pr-3">Est. value</th><th>Why</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 align-top">
+                    {findings.map((f) => (
+                      <tr key={f.id}>
+                        <td className="py-1 pr-3 whitespace-nowrap">{KIND_LABEL[f.kind as keyof typeof KIND_LABEL]}</td>
+                        <td className="pr-3">{f.code ? <span className="text-slate-500">[{f.code}] </span> : null}{f.item}</td>
+                        <td className="pr-3 whitespace-nowrap">{f.quantity ?? "–"} {f.unit ?? ""}</td>
+                        <td className="pr-3 whitespace-nowrap">
+                          {money(f.est_value)}
+                          <div className="text-xs text-slate-500">{SOURCE_LABEL[f.value_source as keyof typeof SOURCE_LABEL]}</div>
+                        </td>
+                        <td className="text-slate-700">{f.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Next step: the supplement letter (Step 4).</p>
     </div>
   );
 }
