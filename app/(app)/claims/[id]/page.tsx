@@ -1,10 +1,11 @@
 // Claim page. Step 1: uploaded files. Step 2: "Read PDFs" button + extracted line items.
-// Step 3: "Compare estimates" button + findings table. Step 4: letter editor.
+// Step 6: "Check photos" adds checklist findings from photos. Step 3: "Compare estimates" button + findings table. Step 4: letter editor.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
 import ExtractButton from "@/components/ExtractButton";
 import AnalyzeButton from "@/components/AnalyzeButton";
+import PhotosButton from "@/components/PhotosButton";
 import LetterEditor from "@/components/LetterEditor";
 import { createClient } from "@/lib/supabase/server";
 import type { ClaimStatus } from "@/lib/constants";
@@ -37,7 +38,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
 
   const { data: findings } = await supabase
     .from("findings")
-    .select("id, kind, item, code, quantity, unit, est_value, value_source, reason")
+    .select("id, kind, item, code, quantity, unit, est_value, value_source, reason, from_checklist")
     .eq("claim_id", id)
     .order("est_value", { ascending: false, nullsFirst: false });
   const { data: analyzeStep } = await supabase
@@ -47,6 +48,13 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
     .eq("step", "analyze")
     .maybeSingle();
   const { data: letter } = await supabase.from("letters").select("body, reviewed, updated_at").eq("claim_id", id).maybeSingle();
+  const { data: photosStep } = await supabase
+    .from("pipeline_steps")
+    .select("status, error, output")
+    .eq("claim_id", id)
+    .eq("step", "photos")
+    .maybeSingle();
+  const photoCount = files?.filter((f) => f.type === "photo" && f.uploaded).length ?? 0;
   const KIND_LABEL = { missing: "Missing", qty_gap: "Quantity gap", price_gap: "Price gap" } as const;
   const SOURCE_LABEL = { contractor_estimate: "contractor price", carrier_estimate: "carrier price", needs_pricing: "needs pricing" } as const;
   const estTotal = findings?.reduce((sum, f) => sum + (f.est_value == null ? 0 : Number(f.est_value)), 0) ?? 0;
@@ -121,6 +129,24 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
             <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Last attempt failed: {analyzeStep.error}</p>
           )}
           <AnalyzeButton claimId={id} hasItems={analyzeStep?.status === "done"} />
+          {analyzeStep?.status === "done" && photoCount > 0 && (
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <p className="text-sm text-slate-600">
+                {photoCount} photo{photoCount === 1 ? "" : "s"} uploaded. The AI checks them for commonly missed items (drip edge, flashing, ice &amp; water shield and so on)
+                and flags only those the carrier estimate does not list. These have no dollar value until you price them.
+              </p>
+              {photosStep?.status === "failed" && (
+                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Last photo check failed: {photosStep.error}</p>
+              )}
+              <PhotosButton claimId={id} hasItems={photosStep?.status === "done"} />
+              {photosStep?.status === "done" && (
+                <p className="text-xs text-slate-500">
+                  Checked {String((photosStep.output as { photos?: number })?.photos ?? photoCount)} photos: {String((photosStep.output as { flagged?: number })?.flagged ?? 0)} flagged,{" "}
+                  {String((photosStep.output as { already_covered?: number })?.already_covered ?? 0)} already covered by the carrier.
+                </p>
+              )}
+            </div>
+          )}
           {analyzeStep?.status === "done" && !findings?.length && (
             <p className="text-sm text-slate-600">No gaps found: the carrier estimate covers everything the contractor listed.</p>
           )}
@@ -138,7 +164,10 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
                   <tbody className="divide-y divide-slate-100 align-top">
                     {findings.map((f) => (
                       <tr key={f.id}>
-                        <td className="py-1 pr-3 whitespace-nowrap">{KIND_LABEL[f.kind as keyof typeof KIND_LABEL]}</td>
+                        <td className="py-1 pr-3 whitespace-nowrap">
+                          {KIND_LABEL[f.kind as keyof typeof KIND_LABEL]}
+                          {f.from_checklist && <div className="text-xs text-amber-700">from photo</div>}
+                        </td>
                         <td className="pr-3">{f.code ? <span className="text-slate-500">[{f.code}] </span> : null}{f.item}</td>
                         <td className="pr-3 whitespace-nowrap">{f.quantity ?? "–"} {f.unit ?? ""}</td>
                         <td className="pr-3 whitespace-nowrap">

@@ -170,7 +170,8 @@ export async function analyzeClaim(admin: SupabaseClient, claimId: string) {
 
     const findings = buildFindings(claimId, pairs, missing);
 
-    await admin.from("findings").delete().eq("claim_id", claimId);
+    await admin.from("findings").delete().eq("claim_id", claimId); // also removes photo/checklist findings...
+    await admin.from("pipeline_steps").delete().eq("claim_id", claimId).eq("step", "photos"); // ...so the photo check must be run again
     if (findings.length) {
       const { error: insErr } = await admin.from("findings").insert(findings);
       if (insErr) throw new Error(insErr.message);

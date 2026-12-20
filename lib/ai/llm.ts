@@ -25,6 +25,7 @@ export type JsonCallArgs = {
   model?: string;
   system: string;
   user: string;
+  images?: string[]; // image URLs the model should look at (vision models only)
 };
 
 export async function callJson({
@@ -35,6 +36,7 @@ export async function callJson({
   model = "deepseek-chat",
   system,
   user,
+  images,
 }: JsonCallArgs): Promise<unknown> {
   const { url, keyEnv } = PROVIDERS[provider];
   const key = process.env[keyEnv];
@@ -50,7 +52,12 @@ export async function callJson({
       max_tokens: 8000,
       messages: [
         { role: "system", content: system },
-        { role: "user", content: user },
+        {
+          role: "user",
+          content: images?.length
+            ? [{ type: "text", text: user }, ...images.map((url) => ({ type: "image_url", image_url: { url, detail: "low" } }))]
+            : user,
+        },
       ],
     }),
     signal: AbortSignal.timeout(120_000),

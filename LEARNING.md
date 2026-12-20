@@ -212,3 +212,41 @@ Findings ke baad claim page par "Write letter" button. Letter banta hai, aap usa
 
 ### Jo test hua (mere taraf se)
 `tsc`, `eslint`, `next build`, aur desktop + mobile screenshot (guest view) dekhe, layout theek hai. Logged-in view browser mein nahi dekha.
+
+---
+
+## Step 6: Photos aur checklist
+
+### Kya banaya
+Findings ke neeche "Check photos" button (jab claim mein photos hon). AI har photo dekhta hai aur batata hai ke koi aisi cheez nazar aa rahi hai jo aksar estimates mein reh jati hai (drip edge, flashing, ice & water shield wagaira). Jo cheez carrier ke estimate mein pehle se hai ya pehle se finding hai, woh chhor di jati hai. Baqi "from photo" label ke saath findings mein aati hain, us photo ke naam aur "kya dikha" ke saath.
+
+### Bari baatein (concepts)
+- **Checklist ek band list hai:** `lib/constants.ts` mein `CHECKLIST`. AI sirf us list ke `id` mein se chun sakta hai (zod `enum` se check hota hai). Apni taraf se nayi cheez ya price nahi bana sakta.
+- **Dohra filter code karta hai:** Har checklist item ke `keywords` hain. Agar carrier ki line items ya maujooda findings mein wo lafz mil jaye to flag nahi hota (`covered`). Is se jhoote "missing" kam hote hain.
+- **Koi dollar andaza nahi:** Photo se quantity ya price pata nahi chalti, is liye `est_value` null aur `value_source = needs_pricing`. Yeh kul andazan total mein nahi jurte aur letter mein "pricing to be determined" likha aata hai.
+- **Vision model:** DeepSeek tasveer nahi dekh sakta, is liye is step mein OpenAI `gpt-4o-mini` use hota hai (`OPENAI_API_KEY` chahiye). Photo ka 10 minute wala signed URL model ko dete hain, file server se pass nahi hoti.
+- **3 photos ek saath:** `mapLimit` ek waqt mein 3 AI calls chalata hai (tez, lekin rate limit se bacha hua).
+- **Dobara comparison chalane par:** "Compare estimates" saare findings (photo wale samait) mita deta hai aur photo step bhi reset karta hai, to photos dobara check karni parti hain.
+
+### Files aur un ka kaam
+
+| File | Kaam |
+|---|---|
+| `lib/constants.ts` | `CHECKLIST` (id, naam, keywords, hint) |
+| `lib/ai/llm.ts` | Ab `images` bhi le sakta hai |
+| `lib/pipeline/photos.ts` | Photos check, filter, `findings` save |
+| `app/api/claims/[id]/photos/route.ts` | `POST` (ownership check pehle) |
+| `components/PhotosButton.tsx` | "Check photos" button |
+| `lib/pipeline/analyze.ts`, claim page | Reset ka rule, "from photo" label, status text |
+
+### Aap ke setup ke kaam
+`.env.local` mein `OPENAI_API_KEY` add karein.
+
+### Kaise test karein
+1. Claim mein kuch roof photos upload karein, "Read PDFs", "Compare estimates", phir "Check photos".
+2. "from photo" wali rows ko photo se milayein: kya wakai wo cheez photo mein hai? Kya carrier ne wo pehle se likhi hui to nahi?
+3. Letter dobara banayein: photo items "pricing to be determined" ke saath aane chahiye.
+
+### Jo test hua (mere taraf se)
+- `tsc`, `eslint`, `next build` pass.
+- AI, vision aur database real keys ke bina test nahi hue. Photo ki asli sahi-pan ka andaza sirf real photos par ho sakta hai.
