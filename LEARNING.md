@@ -42,7 +42,7 @@ Project ka dhancha, login/signup, dashboard, aur claim upload form (PDFs + photo
 | `app/api/upload/route.ts` | `POST` rules check + signed tokens, `PATCH` files ko "uploaded" mark karna |
 | `app/layout.tsx` | Har page ka bahari HTML shell |
 | `app/globals.css` | Tailwind import + base colors |
-| `app/page.tsx` | Temporary home (asli landing Step 5 mein) |
+| `app/page.tsx` | Landing page (Step 5) |
 | `components/AuthForm.tsx` | Login/signup form (dono ke liye ek hi) |
 | `app/login/page.tsx`, `app/signup/page.tsx` | In pages ke wrapper |
 | `components/Nav.tsx` | Upar ki bar + Log out |
@@ -194,3 +194,21 @@ Findings ke baad claim page par "Write letter" button. Letter banta hai, aap usa
 ### Jo test hua (mere taraf se)
 - `tsc`, `eslint`, `next build` pass.
 - AI wala hissa aur database real keys ke bina test nahi hua.
+
+---
+
+## Step 5: Landing page
+
+### Kya banaya
+`app/page.tsx` ab asli landing page hai: headline, "How it works" ke 4 steps, "Built to be checked" ke 4 nukte, aur footer disclaimer. Sirf asli features ka zikr hai (koi jhoote reviews, numbers ya customer logos nahi).
+
+### Bari baatein
+- **Server Component mein login check:** Page server par `getUser()` chalata hai. Logged-in aadmi ko "Go to dashboard" dikhta hai, guest ko Sign up / Log in. Is se page har request par server par banta hai (static nahi).
+- **Content ko arrays mein rakha:** `STEPS` aur `POINTS` badal kar text badla ja sakta hai, markup nahi chhedna parta.
+- **Do ahem lafz:** Disclaimer batata hai ke dollar values andaza hain, guarantee nahi.
+
+### Kaise test karein
+`npm run dev`: logout hoke `/` kholen (Sign up/Log in dikhein), login karke `/` kholen (Dashboard dikhe). Phone jaisi chhoti screen par bhi dekhein, cards neeche neeche aane chahiye.
+
+### Jo test hua (mere taraf se)
+`tsc`, `eslint`, `next build`, aur desktop + mobile screenshot (guest view) dekhe, layout theek hai. Logged-in view browser mein nahi dekha.
