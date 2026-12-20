@@ -56,7 +56,7 @@ export async function photosClaim(admin: SupabaseClient, claimId: string) {
 
   await admin
     .from("pipeline_steps")
-    .upsert({ claim_id: claimId, step: "photos", status: "running", output: null, error: null }, { onConflict: "claim_id,step" });
+    .upsert({ claim_id: claimId, step: "photos", status: "running", output: null, error: null, created_at: new Date().toISOString() }, { onConflict: "claim_id,step" });
 
   try {
     const seen = await mapLimit(photos, CONCURRENCY, async (p) => {

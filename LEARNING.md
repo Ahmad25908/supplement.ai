@@ -309,3 +309,33 @@ Findings ke neeche "Check photos" button (jab claim mein photos hon). AI har pho
 - `npm test` 17/17 pass (naye: valid PDF, kai pages, ajeeb characters, kharab logo).
 - Ek namoona letter logo ke saath PDF bana kar dekha, layout theek tha.
 - `tsc`, `eslint`, `next build` pass. Logo upload real Supabase par test nahi hua.
+
+---
+
+## Step 9: Atke hue claims ka ilaaj
+
+### Masla kya tha
+Agar AI wali request beech mein mar jaye (timeout, server crash, naya deploy), to woh na "done" likhti hai na "failed". Claim hamesha `processing` par atak jata tha aur har button "Already running" deta tha. Pehle haath se database mein status badalna parta tha.
+
+### Kya banaya
+- Har run shuru hote waqt `pipeline_steps.created_at` mein **shuru ka waqt** likhta hai (upsert pehle purana waqt rehne deta tha).
+- Routes ab claim ke status par nahi, balke steps par dekhte hain: "running" step agar **6 minute se kam purana** hai to hi rokte hain (409). Is se purana atka step naye run ko nahi rokta.
+- Claim page par peela note: "The last run stopped before finishing... press the button again to retry."
+- Koi nayi migration nahi chahiye thi.
+
+### Bari baatein
+- **6 minute kyun:** Sab se lambi route ki hadd (`maxDuration`) 300 second hai. Us ke baad koi request zinda nahi ho sakti, to "running" ka matlab hai woh mar chuki.
+- **Pure function:** `isStale` aur `hasLiveRun` (`lib/pipeline/stale.ts`) mein na database hai na AI, is liye tests se check hote hain. `now` bahar se diya ja sakta hai taake test mein waqt fix ho.
+- **Is ki hadd:** Kaam ab bhi request ke andar hi hota hai. Agar Vercel ki time limit 300 s se kam hai to lambi PDF phir bhi time out hogi, bas ab atkegi nahi. Asli hal job queue hai.
+
+### Files
+| File | Kaam |
+|---|---|
+| `lib/pipeline/stale.ts` | "Kya yeh run waqai chal raha hai?" |
+| `lib/pipeline/extract.ts`, `analyze.ts`, `photos.ts` | Shuru ka waqt likhna |
+| `app/api/claims/[id]/{extract,analyze,photos}/route.ts` | Naya 409 check |
+| claim page | Atke run ka note |
+| `tests/stale.test.ts` | 5 tests |
+
+### Jo test hua (mere taraf se)
+`npm test` 22/22, `tsc`, `eslint`, `next build`. Asli timeout real server par nahi karwaya.

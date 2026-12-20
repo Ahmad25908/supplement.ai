@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
+import { isStale } from "@/lib/pipeline/stale";
 import ExtractButton from "@/components/ExtractButton";
 import AnalyzeButton from "@/components/AnalyzeButton";
 import PhotosButton from "@/components/PhotosButton";
@@ -31,7 +32,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
     .order("created_at");
   const { data: step } = await supabase
     .from("pipeline_steps")
-    .select("status, error")
+    .select("status, error, created_at")
     .eq("claim_id", id)
     .eq("step", "extract")
     .maybeSingle();
@@ -43,18 +44,20 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
     .order("est_value", { ascending: false, nullsFirst: false });
   const { data: analyzeStep } = await supabase
     .from("pipeline_steps")
-    .select("status, error")
+    .select("status, error, created_at")
     .eq("claim_id", id)
     .eq("step", "analyze")
     .maybeSingle();
   const { data: letter } = await supabase.from("letters").select("body, reviewed, updated_at").eq("claim_id", id).maybeSingle();
   const { data: photosStep } = await supabase
     .from("pipeline_steps")
-    .select("status, error, output")
+    .select("status, error, output, created_at")
     .eq("claim_id", id)
     .eq("step", "photos")
     .maybeSingle();
   const photoCount = files?.filter((f) => f.type === "photo" && f.uploaded).length ?? 0;
+  // A step left on "running" long after any request could last was killed mid-way (timeout/crash).
+  const stuck = [step, analyzeStep, photosStep].some((st) => st?.status === "running" && isStale(st.created_at));
   const KIND_LABEL = { missing: "Missing", qty_gap: "Quantity gap", price_gap: "Price gap" } as const;
   const SOURCE_LABEL = { contractor_estimate: "contractor price", carrier_estimate: "carrier price", needs_pricing: "needs pricing" } as const;
   const estTotal = findings?.reduce((sum, f) => sum + (f.est_value == null ? 0 : Number(f.est_value)), 0) ?? 0;
@@ -73,6 +76,11 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         <h1 className="text-2xl font-bold">{claim.address}</h1>
         <StatusBadge status={claim.status as ClaimStatus} />
       </div>
+      {stuck && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          The last run stopped before finishing (probably a timeout). Press the button again to retry.
+        </p>
+      )}
 
       <section className="rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="mb-3 font-semibold">Uploaded files</h2>

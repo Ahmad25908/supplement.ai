@@ -46,5 +46,5 @@ Notes:
 ## Known limitations
 
 - Scanned (image-only) PDFs are rejected; there is no OCR.
-- If a request is killed mid-run (timeout or crash), the claim can stay on `processing` and show "Already running". Fix by setting `claims.status` back to `draft` in Supabase. A proper fix is a timestamp on pipeline steps plus a job queue (see the Next.js background jobs guide).
+- If a request is killed mid-run (timeout or crash), the claim shows a "stopped before finishing" note and can be re-run after 6 minutes (`lib/pipeline/stale.ts`). The claim keeps the `processing` badge until then. Work is still done inside the request; a job queue would let long runs survive timeouts.
 - Dollar values are estimates; photo findings carry no value until priced.

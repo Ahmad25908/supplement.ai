@@ -76,7 +76,7 @@ export async function extractClaim(admin: SupabaseClient, claimId: string) {
   await admin.from("claims").update({ status: "processing" }).eq("id", claimId);
   await admin
     .from("pipeline_steps")
-    .upsert({ claim_id: claimId, step: "extract", status: "running", output: null, error: null }, { onConflict: "claim_id,step" });
+    .upsert({ claim_id: claimId, step: "extract", status: "running", output: null, error: null, created_at: new Date().toISOString() }, { onConflict: "claim_id,step" });
 
   try {
     // Extract everything first, so a failure never leaves half-replaced data.

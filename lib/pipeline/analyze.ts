@@ -53,7 +53,7 @@ export async function analyzeClaim(admin: SupabaseClient, claimId: string) {
   await admin.from("claims").update({ status: "processing" }).eq("id", claimId);
   await admin
     .from("pipeline_steps")
-    .upsert({ claim_id: claimId, step: "analyze", status: "running", output: null, error: null }, { onConflict: "claim_id,step" });
+    .upsert({ claim_id: claimId, step: "analyze", status: "running", output: null, error: null, created_at: new Date().toISOString() }, { onConflict: "claim_id,step" });
 
   try {
     // 1) exact code matches
