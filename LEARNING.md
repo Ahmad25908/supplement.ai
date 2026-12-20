@@ -161,3 +161,36 @@ Step 2 ki keys lagayein, "Read PDFs" chalayein, phir "Compare estimates". Table 
 - `tsc`, `eslint`, `next build` pass.
 - Hisab ka chhota test: missing ($800), quantity gap (5 SQ x $300 = $1,500), price gap (25 x $50 = $1,250) sahi aaye, aur barabar item par kuch nahi bana.
 - AI matching aur database real keys ke bina test nahi hue.
+
+---
+
+## Step 4: Supplement letter
+
+### Kya banaya
+Findings ke baad claim page par "Write letter" button. Letter banta hai, aap usay edit karte hain, "reviewed" tick karte hain, copy/download karte hain, aur "Mark as sent" se status `sent` hota hai. Company ka naam aur signature naye **Settings** page se aate hain (Nav mein link).
+
+### Bari baatein (concepts)
+- **AI sirf alfaz likhta hai, numbers nahi:** AI ko sirf opening aur closing paragraph likhne ko kaha hai, aur hukm hai ke koi dollar/quantity/naam na likhe. Items ki list aur total `lib/pipeline/letter.ts` mein code se banti hai (findings table se), is liye letter mein aisa number nahi aa sakta jo analysis ne nahi nikala.
+- **Insaan ka review zaroori:** Letter naya bane to `reviewed` wapas false ho jata hai. "Mark as sent" tab hi chalta hai jab reviewed tick ho aur edits saved hon.
+- **Browser se seedha save:** `letters` aur `companies` tables par RLS maalik ko likhne deti hai, is liye edits browser se Supabase ko jate hain (API route nahi chahiye). Sirf AI wala hissa server route se chalta hai.
+- **Regenerate:** Purana letter (edits samait) replace hota hai, is liye pehle confirm poochta hai.
+- **"Mark as sent" email nahi bhejta:** Yeh sirf status badalta hai. Aap letter copy/download karke khud bhejte hain.
+
+### Files aur un ka kaam
+
+| File | Kaam |
+|---|---|
+| `lib/pipeline/letter.ts` | AI se intro/closing, code se items + total, `letters` mein save |
+| `app/api/claims/[id]/letter/route.ts` | `POST` letter banata hai (ownership check pehle) |
+| `components/LetterEditor.tsx` | Edit box, save, reviewed, copy, download, mark sent |
+| `components/CompanyForm.tsx`, `app/(app)/settings/page.tsx` | Company naam + signature |
+| `components/Nav.tsx`, claim page | Settings link, letter section |
+
+### Kaise test karein
+1. Settings mein naam aur signature save karein.
+2. Findings ban jane ke baad "Write letter". Items aur total ko findings table se milayein.
+3. Kuch edit karein, "Save edits", phir reviewed tick, phir "Mark as sent": dashboard par status `sent`.
+
+### Jo test hua (mere taraf se)
+- `tsc`, `eslint`, `next build` pass.
+- AI wala hissa aur database real keys ke bina test nahi hua.

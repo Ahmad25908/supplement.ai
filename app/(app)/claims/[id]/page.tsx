@@ -1,10 +1,11 @@
 // Claim page. Step 1: uploaded files. Step 2: "Read PDFs" button + extracted line items.
-// Step 3: "Compare estimates" button + findings table. Step 4 adds the letter.
+// Step 3: "Compare estimates" button + findings table. Step 4: letter editor.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
 import ExtractButton from "@/components/ExtractButton";
 import AnalyzeButton from "@/components/AnalyzeButton";
+import LetterEditor from "@/components/LetterEditor";
 import { createClient } from "@/lib/supabase/server";
 import type { ClaimStatus } from "@/lib/constants";
 
@@ -45,6 +46,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
     .eq("claim_id", id)
     .eq("step", "analyze")
     .maybeSingle();
+  const { data: letter } = await supabase.from("letters").select("body, reviewed, updated_at").eq("claim_id", id).maybeSingle();
   const KIND_LABEL = { missing: "Missing", qty_gap: "Quantity gap", price_gap: "Price gap" } as const;
   const SOURCE_LABEL = { contractor_estimate: "contractor price", carrier_estimate: "carrier price", needs_pricing: "needs pricing" } as const;
   const estTotal = findings?.reduce((sum, f) => sum + (f.est_value == null ? 0 : Number(f.est_value)), 0) ?? 0;
@@ -154,7 +156,22 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         </section>
       )}
 
-      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Next step: the supplement letter (Step 4).</p>
+      {analyzeStep?.status === "done" && !!findings?.length && (
+        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="font-semibold">Supplement letter</h2>
+          <p className="text-sm text-slate-600">
+            The AI writes only the opening and closing. The items and amounts come straight from the findings above.
+            Your company name and signature come from <Link href="/settings" className="text-blue-700 hover:underline">Settings</Link>.
+          </p>
+          <LetterEditor
+            key={letter?.updated_at ?? "none"}
+            claimId={id}
+            initialBody={letter?.body ?? null}
+            initialReviewed={letter?.reviewed ?? false}
+            sent={claim.status === "sent"}
+          />
+        </section>
+      )}
     </div>
   );
 }
