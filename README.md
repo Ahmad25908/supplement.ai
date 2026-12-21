@@ -27,6 +27,8 @@ In Supabase, Authentication, Sign In / Providers, Email: turn **Confirm email** 
 
 ## Deploy to Vercel
 
+The Vercel project `supplement-ai` is already linked to this repo. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set there. Add the three secrets yourself in the Vercel dashboard (Project, Settings, Environment Variables): `SUPABASE_SERVICE_ROLE_KEY`, `DEEPSEEK_API_KEY`, `OPENAI_API_KEY`. Pushes to a branch create a preview deployment; pushes to `main` deploy production.
+
 1. Import the GitHub repo in Vercel (framework: Next.js, no extra build settings).
 2. Add all five variables above in Project Settings, Environment Variables. Do not prefix the secret ones with `NEXT_PUBLIC_`.
 3. In Supabase, Authentication, URL Configuration: set **Site URL** to your Vercel URL and add `https://YOUR-DOMAIN/auth/callback` to **Redirect URLs**.
